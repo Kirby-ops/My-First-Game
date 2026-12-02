@@ -28,7 +28,7 @@ class Rectangle {
         if (this.x < 0)                 { this.x = 0;                 this.speedX = Math.abs(this.speedX); }
         if (this.x > 800 - this.width)  { this.x = 800 - this.width;  this.speedX = -Math.abs(this.speedX); }
         if (this.y < 0)                 { this.y = 0;                 this.speedY = Math.abs(this.speedY); }
-        if (this.y > 600 - this.height) { this.y = 600 - this.height; this.speedY = -Math.abs(this.speedY); }
+        if (this.y > 400 - this.height) { this.y = 400 - this.height; this.speedY = -Math.abs(this.speedY); }
     }
 
     public render(ctx: CanvasRenderingContext2D): void {
@@ -60,6 +60,6 @@ class MyGame extends Game {
 }
 
 const game = new MyGame();
-const framework = new GameFramework(game, 800, 600, "canvas");
+const framework = new GameFramework(game, 800, 400, "canvas");
 framework.start();
 console.log("test");
