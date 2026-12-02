@@ -2,42 +2,60 @@
 
 import { Game, GameFramework } from "./index.js";
 
-class MyGame extends Game {
-    private readonly width: number = 800;
-    private readonly height: number = 600;
-    private readonly size: number = 50;
+class Rectangle {
+    private x: number;
+    private y: number;  
+    private speedX: number;
+    private speedY: number;
+    private color: string;
+    private width: number;
+    private height: number;
 
-    // Jeder Block ist nur ein einfaches Objekt mit Position, Geschwindigkeit und Farbe
-    private blocks = [
-        { x: 0,   y: 0, speedX: 100,  speedY: 100, color: "purple" },
-        { x: 700, y: 0, speedX: -150, speedY: 80,  color: "pink" },
-    ];
+    constructor(x: number, y: number, color: string = "red", speedX: number = 100, speedY: number = 50, width: number = 50, height: number = 50) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.speedX = speedX;
+        this.speedY = speedY;
+        this.width = width;
+        this.height = height;
+    }
+
+    public update(deltaTime: number): void {
+        this.x += deltaTime * this.speedX; // Move right at 100 pixels per second
+        this.y += deltaTime * this.speedY; // Move down at 100 pixels per second
+
+        if (this.x < 0)                 { this.x = 0;                 this.speedX = Math.abs(this.speedX); }
+        if (this.x > 800 - this.width)  { this.x = 800 - this.width;  this.speedX = -Math.abs(this.speedX); }
+        if (this.y < 0)                 { this.y = 0;                 this.speedY = Math.abs(this.speedY); }
+        if (this.y > 600 - this.height) { this.y = 600 - this.height; this.speedY = -Math.abs(this.speedY); }
+    }
+
+    public render(ctx: CanvasRenderingContext2D): void {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+    }
+}
+
+class MyGame extends Game {
+    private myRec1: Rectangle = new Rectangle(0, 50, "purple", 100, 200, 100, 50);
+    private myRec2: Rectangle = new Rectangle(100, 0, "blue", 150, 300, 30, 80);
+    private myRec3: Rectangle = new Rectangle(-150, 200, "green", 200, 100, 100, 100);
 
     init(): void {
 
     }
 
     update(deltaTime: number): void {
-        for (const b of this.blocks) {
-            b.x += deltaTime * b.speedX;
-            b.y += deltaTime * b.speedY;
-
-            // Linke / rechte Wand
-            if (b.x < 0)                       { b.x = 0;                       b.speedX = Math.abs(b.speedX); }
-            if (b.x > this.width - this.size)  { b.x = this.width - this.size;  b.speedX = -Math.abs(b.speedX); }
-
-            // Obere / untere Wand
-            if (b.y < 0)                       { b.y = 0;                       b.speedY = Math.abs(b.speedY); }
-            if (b.y > this.height - this.size) { b.y = this.height - this.size; b.speedY = -Math.abs(b.speedY); }
-        }
+        this.myRec1.update(deltaTime);
+        this.myRec2.update(deltaTime);
+        this.myRec3.update(deltaTime);
     }
 
     render(ctx: CanvasRenderingContext2D): void {
-        ctx.clearRect(0, 0, this.width, this.height); // Clear the canvas
-        for (const b of this.blocks) {
-            ctx.fillStyle = b.color;
-            ctx.fillRect(b.x, b.y, this.size, this.size);
-        }
+        this.myRec1.render(ctx);
+        this.myRec2.render(ctx);
+        this.myRec3.render(ctx);
     }
 }
 
