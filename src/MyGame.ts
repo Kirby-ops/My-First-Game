@@ -62,4 +62,4 @@ class MyGame extends Game {
 const game = new MyGame();
 const framework = new GameFramework(game, 800, 400, "canvas");
 framework.start();
-console.log("test");
+console.log("test"); 
