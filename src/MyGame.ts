@@ -1,65 +1,152 @@
-// MyGame - Example implementation of Game interface
-
 import { Game, GameFramework } from "./index.js";
 
-class Rectangle {
-    private x: number;
-    private y: number;  
-    private speedX: number;
-    private speedY: number;
-    private color: string;
-    private width: number;
-    private height: number;
+const WIDTH = 800;
+const HEIGHT = 400;
+const MAX_DELTA = 0.05;     // verhindert Sprünge nach Tab-Wechsel
 
-    constructor(x: number, y: number, color: string = "red", speedX: number = 100, speedY: number = 50, width: number = 50, height: number = 50) {
-        this.x = x;
-        this.y = y;
-        this.color = color;
-        this.speedX = speedX;
-        this.speedY = speedY;
-        this.width = width;
-        this.height = height;
+const COLORS = ["purple", "blue", "green", "red", "yellow", "orange", "cyan", "pink"];
+const SHAPE_TYPES = ["rectangle", "circle", "triangle"] as const;
+
+const random = (min: number, max: number) => Math.random() * (max - min) + min;
+const randomFrom = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+
+interface ShapeOptions {
+    x: number;       // Mittelpunkt
+    y: number;
+    width: number;
+    height: number;
+    speedX: number;  // Pixel pro Sekunde
+    speedY: number;
+    color: string;
+}
+
+abstract class Shape {
+    protected x: number;
+    protected y: number;
+    protected speedX: number;
+    protected speedY: number;
+    protected readonly width: number;
+    protected readonly height: number;
+    protected readonly color: string;
+
+    constructor(o: ShapeOptions) {
+        this.x = o.x;
+        this.y = o.y;
+        this.width = o.width;
+        this.height = o.height;
+        this.speedX = o.speedX;
+        this.speedY = o.speedY;
+        this.color = o.color;
     }
 
-    public update(deltaTime: number): void {
-        this.x += deltaTime * this.speedX; // Move right at 100 pixels per second
-        this.y += deltaTime * this.speedY; // Move down at 100 pixels per second
-
-        if (this.x < 0)                 { this.x = 0;                 this.speedX = Math.abs(this.speedX); }
-        if (this.x > 800 - this.width)  { this.x = 800 - this.width;  this.speedX = -Math.abs(this.speedX); }
-        if (this.y < 0)                 { this.y = 0;                 this.speedY = Math.abs(this.speedY); }
-        if (this.y > 400 - this.height) { this.y = 400 - this.height; this.speedY = -Math.abs(this.speedY); }
+    update(deltaTime: number): void {
+        this.x += this.speedX * deltaTime;
+        this.y += this.speedY * deltaTime;
+        this.bounceOffWalls();
     }
 
-    public render(ctx: CanvasRenderingContext2D): void {
+    render(ctx: CanvasRenderingContext2D): void {
         ctx.fillStyle = this.color;
-        ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.beginPath();
+        this.drawPath(ctx);
+        ctx.fill();
+    }
+
+    protected abstract drawPath(ctx: CanvasRenderingContext2D): void;
+
+    private bounceOffWalls(): void {
+        const hw = this.width / 2;
+        const hh = this.height / 2;
+
+        if (this.x < hw)          { this.x = hw;          this.speedX =  Math.abs(this.speedX); }
+        if (this.x > WIDTH - hw)  { this.x = WIDTH - hw;  this.speedX = -Math.abs(this.speedX); }
+        if (this.y < hh)          { this.y = hh;          this.speedY =  Math.abs(this.speedY); }
+        if (this.y > HEIGHT - hh) { this.y = HEIGHT - hh; this.speedY = -Math.abs(this.speedY); }
+    }
+}
+
+class Rectangle extends Shape {
+    protected drawPath(ctx: CanvasRenderingContext2D): void {
+        ctx.rect(this.x - this.width / 2, this.y - this.height / 2, this.width, this.height);
+    }
+}
+
+class Circle extends Shape {
+    // width ist der Durchmesser, die Höhe ist immer gleich
+    constructor(o: Omit<ShapeOptions, "height">) {
+        super({ ...o, height: o.width });
+    }
+
+    protected drawPath(ctx: CanvasRenderingContext2D): void {
+        ctx.arc(this.x, this.y, this.width / 2, 0, Math.PI * 2);
+    }
+}
+
+class Triangle extends Shape {
+    protected drawPath(ctx: CanvasRenderingContext2D): void {
+        const hw = this.width / 2;
+        const hh = this.height / 2;
+        ctx.moveTo(this.x, this.y - hh);        // Spitze
+        ctx.lineTo(this.x - hw, this.y + hh);   // links unten
+        ctx.lineTo(this.x + hw, this.y + hh);   // rechts unten
+        ctx.closePath();
     }
 }
 
 class MyGame extends Game {
-    private myRec1: Rectangle = new Rectangle(0, 50, "purple", 100, 200, 100, 50);
-    private myRec2: Rectangle = new Rectangle(100, 0, "blue", 150, 300, 30, 80);
-    private myRec3: Rectangle = new Rectangle(-150, 200, "green", 200, 100, 100, 100);
+    private rectangles: Rectangle[] = [];
+    private circles: Circle[] = [];
+    private triangles: Triangle[] = [];
 
     init(): void {
+        this.rectangles.push(
+            new Rectangle({ x: 50,  y: 75,  width: 100, height: 50,  speedX: 100, speedY: 200, color: "purple" }),
+            new Rectangle({ x: 115, y: 40,  width: 30,  height: 80,  speedX: 150, speedY: 300, color: "blue" }),
+            new Rectangle({ x: 50,  y: 250, width: 100, height: 100, speedX: 200, speedY: 100, color: "green" }),
+        );
+        this.circles.push(
+            new Circle({ x: 400, y: 200, width: 60, speedX: 300, speedY: 100, color: "red" }),
+            new Circle({ x: 200, y: 100, width: 50, speedX: 150, speedY: 200, color: "yellow" }),
+        );
+        this.triangles.push(
+            new Triangle({ x: 600, y: 320, width: 40,  height: 40,  speedX: 200, speedY: 150, color: "orange" }),
+            new Triangle({ x: 700, y: 175, width: 100, height: 150, speedX: 100, speedY: 200, color: "cyan" }),
+        );
+    }
 
+    onMouseClick(x: number, y: number): void {
+        const options: ShapeOptions = {
+            x,
+            y,
+            width: random(20, 100),
+            height: random(20, 100),
+            speedX: random(-300, 300),
+            speedY: random(-300, 300),
+            color: randomFrom(COLORS),
+        };
+
+        switch (randomFrom(SHAPE_TYPES)) {
+            case "rectangle": this.rectangles.push(new Rectangle(options)); break;
+            case "circle":    this.circles.push(new Circle(options)); break;
+            case "triangle":  this.triangles.push(new Triangle(options)); break;
+        }
     }
 
     update(deltaTime: number): void {
-        this.myRec1.update(deltaTime);
-        this.myRec2.update(deltaTime);
-        this.myRec3.update(deltaTime);
+        const dt = Math.min(deltaTime, MAX_DELTA);
+        for (const shape of this.allShapes()) shape.update(dt);
     }
 
     render(ctx: CanvasRenderingContext2D): void {
-        this.myRec1.render(ctx);
-        this.myRec2.render(ctx);
-        this.myRec3.render(ctx);
+        for (const shape of this.allShapes()) shape.render(ctx);
+    }
+
+    private *allShapes(): Generator<Shape> {
+        yield* this.rectangles;
+        yield* this.circles;
+        yield* this.triangles;
     }
 }
 
 const game = new MyGame();
-const framework = new GameFramework(game, 800, 400, "canvas");
-framework.start();
-console.log("test"); 
+new GameFramework(game, WIDTH, HEIGHT, "canvas").start();
