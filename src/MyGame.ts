@@ -10,7 +10,7 @@ const SHAPE_TYPES = ["rectangle", "circle", "triangle"] as const;
 const random = (min: number, max: number) => Math.random() * (max - min) + min;
 const randomFrom = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
-interface ShapeOptions {
+export interface ShapeOptions {
     x: number;       // Mittelpunkt
     y: number;
     width: number;
@@ -20,7 +20,7 @@ interface ShapeOptions {
     color: string;
 }
 
-abstract class Shape {
+export abstract class Shape {
     protected x: number;
     protected y: number;
     protected speedX: number;
@@ -65,13 +65,13 @@ abstract class Shape {
     }
 }
 
-class Rectangle extends Shape {
+export class Rectangle extends Shape {
     protected drawPath(ctx: CanvasRenderingContext2D): void {
         ctx.rect(this.x - this.width / 2, this.y - this.height / 2, this.width, this.height);
     }
 }
 
-class Circle extends Shape {
+export class Circle extends Shape {
     // width ist der Durchmesser, die Höhe ist immer gleich
     constructor(o: Omit<ShapeOptions, "height">) {
         super({ ...o, height: o.width });
@@ -82,7 +82,7 @@ class Circle extends Shape {
     }
 }
 
-class Triangle extends Shape {
+export class Triangle extends Shape {
     protected drawPath(ctx: CanvasRenderingContext2D): void {
         const hw = this.width / 2;
         const hh = this.height / 2;
@@ -93,7 +93,7 @@ class Triangle extends Shape {
     }
 }
 
-class MyGame extends Game {
+export class MyGame extends Game {
     private rectangles: Rectangle[] = [];
     private circles: Circle[] = [];
     private triangles: Triangle[] = [];
@@ -146,7 +146,13 @@ class MyGame extends Game {
         yield* this.circles;
         yield* this.triangles;
     }
+
+    get shapeCount(): number {
+        return this.rectangles.length + this.circles.length + this.triangles.length;
+    }
 }
 
-const game = new MyGame();
-new GameFramework(game, WIDTH, HEIGHT, "canvas").start();
+if (typeof document !== "undefined") {
+    const game = new MyGame();
+    new GameFramework(game, WIDTH, HEIGHT, "canvas").start();
+}
