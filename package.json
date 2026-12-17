@@ -3,9 +3,11 @@
         "build": "tsc -p tsconfig.json",
         "dev": "tsc --watch",
         "format": "prettier --write .",
-        "test": "vitest run"
+        "test": "vitest run",
+        "test:ui": "vitest watch --ui --api.host=127.0.0.1 --api.port=51204"
     },
     "devDependencies": {
+        "@vitest/ui": "^5.1.2",
         "prettier": "^3.8.3",
         "vitest": "^5.1.2"
     },
